@@ -1,0 +1,453 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Macutero Solitario V8 - Motor Definitivo</title>
+    <style>
+        :root { 
+            --main-bg: #111; 
+            --sheet-bg: #fdfbf7; 
+            --accent: #c00000; 
+            --text: #1a1a1a; 
+            --panel-bg: #fff;
+            --border: #ccc;
+            --highlight: #ffffcc;
+            --store: #e6ffe6;
+        }
+        body.dark-mode {
+            --sheet-bg: #1a1a1a;
+            --text: #e6e6e6;
+            --panel-bg: #2a2a2a;
+            --border: #444;
+            --highlight: #333300;
+            --store: #1a331a;
+        }
+        body { font-family: 'Courier New', Courier, monospace; background-color: var(--main-bg); color: var(--text); margin: 0; padding: 10px; display: flex; justify-content: center; transition: 0.3s; }
+        .app-container { background: var(--sheet-bg); width: 100%; max-width: 900px; padding: 20px; border: 5px solid var(--accent); box-shadow: 0 0 20px rgba(192,0,0,0.5); }
+        header { border-bottom: 4px solid var(--text); padding-bottom: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        h1 { margin: 0; font-size: 26px; text-transform: uppercase; color: var(--text); font-weight: 900; }
+        h2 { background: var(--accent); color: #fff; padding: 8px; font-size: 16px; text-transform: uppercase; margin-top: 25px; border-left: 8px solid var(--text); display: flex; justify-content: space-between; cursor: pointer; }
+        h3 { border-bottom: 2px solid var(--accent); margin-top: 0; padding-bottom: 5px; font-size: 15px; color: var(--text); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 15px; margin-bottom: 15px;}
+        .panel { border: 2px solid var(--border); padding: 15px; background: var(--panel-bg); position: relative; }
+        button { background: var(--text); color: var(--sheet-bg); border: 2px solid var(--accent); padding: 10px; font-size: 14px; cursor: pointer; font-family: inherit; font-weight: bold; width: 100%; margin-bottom: 5px; transition: 0.2s; text-transform: uppercase; }
+        button:hover { background: var(--accent); color: #fff; }
+        .btn-small { width: auto; padding: 5px 10px; font-size: 12px; margin: 0; }
+        .btn-potra { background: #d4af37; color: #000; border-color: #000; }
+        .btn-potra:hover { background: #ffdf00; color: #000; }
+        .btn-store { background: #2e8b57; border-color: #006400; padding: 5px; font-size: 11px; margin: 2px 0; }
+        .btn-store:hover { background: #3cb371; }
+        .counter-controls { display: flex; justify-content: space-between; align-items: center; font-size: 20px; font-weight: bold; color: var(--text); }
+        .counter-btn { width: 35px; height: 35px; font-size: 18px; padding: 0; margin: 0; }
+        .log-container { max-height: 250px; overflow-y: auto; background: var(--panel-bg); border: 2px dashed var(--text); padding: 10px; font-size: 13px; font-weight: bold; color: var(--text); }
+        .log-entry { border-bottom: 1px solid var(--border); padding: 5px 0; margin-bottom: 5px; line-height: 1.3; }
+        .log-entry:first-child { color: var(--accent); font-size: 14px; }
+        table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; color: var(--text); }
+        th, td { border: 1px solid var(--border); padding: 6px; text-align: left; }
+        th { background: var(--text); color: var(--sheet-bg); }
+        .highlight { background-color: var(--highlight); font-weight: bold; padding: 10px; border-left: 4px solid var(--accent); color: var(--text); margin-bottom: 15px;}
+        .store-panel { background-color: var(--store); }
+        select { width: 100%; padding: 8px; margin-bottom: 10px; font-family: inherit; background: var(--panel-bg); color: var(--text); border: 1px solid var(--border); font-weight: bold; }
+        .collapsible-content { display: block; overflow: hidden; }
+        .collapsed { display: none; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <div>
+                <h1>MACUTERO SOLITARIO V8</h1>
+                <p style="margin: 5px 0 0 0; font-size: 12px; font-weight: bold;">CÓDIGO DE DESPLIEGUE SEGURO PARA GITHUB PAGES</p>
+            </div>
+            <div style="display: flex; gap: 5px;">
+                <button class="btn-small" onclick="toggleDarkMode()" id="btn-theme">MODO OSCURO</button>
+                <button class="btn-small" onclick="resetData()" style="background:#555; border-color:#333;">RESET</button>
+            </div>
+        </header>
+
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+            <div class="panel">
+                <h3>PUPAS (VIDA)</h3>
+                <div class="counter-controls">
+                    <button class="counter-btn" onclick="updateStat('pupas', -5)">-</button>
+                    <span id="pupas-display">30</span>
+                    <button class="counter-btn" onclick="updateStat('pupas', 5)">+</button>
+                </div>
+            </div>
+            <div class="panel">
+                <h3>POTRA</h3>
+                <div class="counter-controls">
+                    <button class="counter-btn" onclick="updateStat('potra', -1)">-</button>
+                    <span id="potra-display">5</span>
+                    <button class="counter-btn" onclick="updateStat('potra', 1)">+</button>
+                </div>
+                <button class="btn-small btn-potra" style="width:100%; margin-top:10px;" onclick="gastarPotra()">USAR POTRA</button>
+            </div>
+            <div class="panel">
+                <h3>PANOJA (€)</h3>
+                <div class="counter-controls">
+                    <button class="counter-btn" onclick="updateStat('panoja', -5)">-</button>
+                    <span id="panoja-display">0</span>
+                    <button class="counter-btn" onclick="updateStat('panoja', 5)">+</button>
+                </div>
+            </div>
+            <div class="panel">
+                <h3>SUDOR (EXP)</h3>
+                <div class="counter-controls">
+                    <button class="counter-btn" onclick="updateStat('sudor', -1)">-</button>
+                    <span id="sudor-display">0</span>
+                    <button class="counter-btn" onclick="updateStat('sudor', 1)">+</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="panel">
+                <h3>RELOJ PARDEZA</h3>
+                <div class="counter-controls">
+                    <button class="counter-btn" onclick="updatePardeza(-1)">-</button>
+                    <span id="pardeza-display" style="color:var(--accent);">0 / 6</span>
+                    <button class="counter-btn" onclick="updatePardeza(1)">+</button>
+                </div>
+            </div>
+            <div class="panel">
+                <h3>DADO MACUTO</h3>
+                <div class="counter-controls">
+                    <button class="counter-btn" onclick="updateMacuto(-1)">-</button>
+                    <span id="macuto-display">d10</span>
+                    <button class="counter-btn" onclick="updateMacuto(1)">+</button>
+                </div>
+            </div>
+            <div class="panel" style="display:flex; flex-direction:column; justify-content:center;">
+                <button onclick="tirar1D10()" style="font-size: 20px; padding: 15px; margin:0;">🎲 TIRAR 1D10</button>
+            </div>
+        </div>
+
+        <h2 onclick="toggleSection('sec-log')">📋 REGISTRO DE EVENTOS (LOG) <span style="font-size:12px;">▼</span></h2>
+        <div id="sec-log" class="collapsible-content">
+            <div id="log-container" class="log-container"></div>
+        </div>
+
+        <h2 onclick="toggleSection('sec-acciones')">⚙️ ACCIONES Y NARRATIVA <span style="font-size:12px;">▼</span></h2>
+        <div id="sec-acciones" class="collapsible-content">
+            <div class="grid">
+                <div class="panel">
+                    <h3>EL ORÁCULO NARIGUDO</h3>
+                    <select id="probabilidad">
+                        <option value="improbable">Improbable (Difícil)</option>
+                        <option value="posible" selected>Posible (Equilibrado)</option>
+                        <option value="probable">Probable (Fácil)</option>
+                    </select>
+                    <button onclick="tirarOraculo()">PREGUNTAR (2D6)</button>
+                </div>
+                <div class="panel">
+                    <h3>MATRIZ D100</h3>
+                    <button onclick="tirarMatriz()">GENERAR IDEA</button>
+                </div>
+                <div class="panel">
+                    <h3>SPAWNER ENEMIGOS</h3>
+                    <select id="tipo-enemigo">
+                        <option value="aleatorio">Aleatorio Total</option>
+                        <option value="mindundi">Mindundi (Masillas)</option>
+                        <option value="peligroso">Peligroso (Veteranos)</option>
+                        <option value="elite">Élite (Jefes / Subjefes)</option>
+                    </select>
+                    <button onclick="generarEnemigo()">INVOCAR ENEMIGO</button>
+                </div>
+            </div>
+            <div class="grid">
+                <div class="panel">
+                    <button onclick="generarMision()">CREAR NUEVA MISIÓN</button>
+                </div>
+                <div class="panel">
+                    <button onclick="generarEvento()" style="background:var(--accent); border-color:var(--text); color:#fff;">DESATASCADOR (EVENTO/TWIST)</button>
+                </div>
+            </div>
+        </div>
+
+        <h2 onclick="toggleSection('sec-reglas')">🛒 MERCADILLO Y REGLAS TÁCTICAS <span style="font-size:12px;">▼</span></h2>
+        <div id="sec-reglas" class="collapsible-content collapsed">
+            <div class="highlight" style="margin-top:10px;">
+                <strong>REGLA AISLADA DE SUB TERRA:</strong> El jugador o PNJ que está tumbado en el suelo tiene una ÚNICA ACCIÓN: moverse 1 casilla arrastrándose. Cero piruetas ni ataques.
+            </div>
+            <div class="grid">
+                <div class="panel store-panel">
+                    <h3>MERCADILLO INTERACTIVO</h3>
+                    <p style="font-size:11px; margin-top:0;">Haz clic para gastar Panoja y obtener el beneficio.</p>
+                    <button class="btn-store" onclick="comprarTienda('Recarga Macuto (+1 Nivel)', 5)">5 Panoja: Recargar Macuto</button>
+                    <button class="btn-store" onclick="comprarTienda('Botiquín (+20 Pupas)', 10)">10 Panoja: Comprar Botiquín</button>
+                    <button class="btn-store" onclick="comprarTienda('Soborno (Evitar Patrulla)', 15)">15 Panoja: Pagar Soborno</button>
+                    <button class="btn-store" onclick="comprarTienda('Inspiración (+1 Potra)', 20)">20 Panoja: Comprar Potra</button>
+                </div>
+                <div class="panel">
+                    <h3>SUDOR Y FAIL FORWARD</h3>
+                    <p style="font-size:12px; margin-bottom:5px;"><strong>Progreso:</strong> Al completar misiones ganas Puntos de Sudor (PS). Gastos: +1 Habilidad (2 PS), Nueva Coña/Superpoder (5 PS), +1 Potra Máxima (4 PS).</p>
+                    <p style="font-size:12px; margin-top:5px; border-top:1px solid var(--border); padding-top:5px;"><strong>Fail Forward:</strong> Si fallas una tirada clave, lo logras pero sufriendo: <strong>A)</strong> Daño. <strong>B)</strong> Macuto -1 Nivel. <strong>C)</strong> Pardeza +1.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Estado inicial de la Aplicación
+        let state = {
+            pupas: 30,
+            potra: 5,
+            panoja: 0,
+            sudor: 0,
+            pardeza: 0,
+            macutoIndex: 4,
+            plotTwistFired: false,
+            darkMode: false,
+            log: []
+        };
+
+        const macutoLevels = ["AGOTADO", "d4", "d6", "d8", "d10"];
+
+        // Tablas y Listas
+        const acciones = ["Romper", "Buscar", "Proteger", "Sabotear", "Hackear", "Robar", "Escapar", "Negociar", "Investigar", "Destruir", "Limpiar", "Esconder", "Lanzar", "Activar", "Desactivar", "Interrogar", "Seguir", "Distraer", "Infiltrar", "Asaltar", "Reparar", "Construir", "Comprar", "Vender", "Cambiar", "Gritar", "Cantar", "Bailar", "Llorar", "Reír", "Amenazar", "Seducir", "Engañar", "Ayudar", "Traicionar", "Observar", "Escuchar", "Oler", "Tocar", "Degustar", "Volar", "Nadar", "Correr", "Saltar", "Trepar", "Excavar", "Cerrar", "Abrir", "Bloquear", "Desbloquear", "Incendiar", "Inundar", "Congelar", "Electrificar", "Envenenar", "Curar", "Herir", "Matar", "Resucitar", "Mutar", "Cronometrar", "Retrasar", "Acelerar", "Frenar", "Girar", "Empujar", "Tirar", "Levantar", "Bajar", "Equilibrar", "Fotografiar", "Grabar", "Transmitir", "Recibir", "Codificar", "Decodificar", "Traducir", "Escribir", "Dibujar", "Leer", "Rezar", "Invocar", "Desterrar", "Bendecir", "Maldecir", "Purificar", "Corromper", "Sacrificar", "Ofrecer", "Pedir", "Dormir", "Despertar", "Comer", "Beber", "Fumar", "Drogar", "Meditar", "Entrenar", "Estudiar", "Jugar"];
+        const temas = ["Cómics de grapa", "Figuras Mint-in-Box", "Fanzines clandestinos", "Dados de 20", "Cajas de Cartas", "Consolas de 16 bits", "Disquetes PC", "Máquina Arcade", "Cómic de Blacksad manchado", "Libro de arena y gusanos gigantes", "Panoja falsificada", "Bolsa de Cheetos", "Cerveza caliente", "Pizza rancia", "Café solo", "Tabaco negro", "Mueble de chapa de roble", "Batería de M.A.T.R.I.X.", "Agua embotellada", "Aire acondicionado", "Clones Macutes", "Fanhunter de Élite", "Papa Alejo I", "La Resistencia", "Ruinas de Barnacity", "Zaragotham", "Madrid arrasado", "Pueblo de montaña", "Bosque de pinos", "Túnel de metro", "Piezas de Lego esparcidas", "Pichurrina pura", "Amuleto de Potra", "Medidor de Pardeza", "Botiquín de Pupas", "Músculos artificiales", "Reflejos mejorados", "Chip de Neuronas", "Lentes de Percepción", "Gafas de Carisma", "Superpoder inestable", "Partitura de la banda Ghost", "Tara genética", "Arquetipo perdido", "Equipo antidisturbios", "Arma encasquillada", "Armadura de Kevlar", "Vehículo averiado", "Nave estrellada", "Kettlebell de asalto", "Reliquia de los 90", "Secreto de Estado", "Mapa del alcantarillado", "Plan de escape", "Código de encriptación", "Contraseña vocal", "Llave maestra", "Puerta blindada", "Ventana rota", "Muro de hormigón", "Foco cegador", "Oscuridad total", "Música ritual rockera", "Silencio sepulcral", "Olor a pólvora", "Humo tóxico", "Fuego cruzado", "Charco de nitrógeno", "Ácido corrosivo", "Gas hilarante", "Niño repelente", "Anciano gruñón", "Perro rabioso", "Mutante deforme", "Alien despistado", "Sacerdote de Sub Terra resucitado", "Zombi consumista", "Gabardina Noir", "Fanpiro sediento", "Grotos ladrones", "Raqueta Wilson Burn en buen estado", "Presente caótico", "Futuro distópico", "Reloj de bolsillo", "Agujero de gusano", "Gravedad cero", "Suerte del principiante", "Destino fatal", "Muerte inminente", "Vida extra", "Romance fugaz", "Odio visceral", "Pánico escénico", "Ira desatada", "Carcajada histérica", "Tristeza profunda", "Asco repulsivo", "Sorpresa explosiva", "Duda existencial", "Fe ciega"];
+
+        const mandamas = {2:"Papa Alejo I (holograma)", 3:"Clon Macute desertor", 4:"Don Servando (con resaca)", 5:"John Konstantin", 6:"Batmario", 7:"Librero de viejo", 8:"Fanpiro Trekkere", 9:"IA de Philip K. Dick", 10:"Oficial Resistencia", 11:"Civil atrapado", 12:"Coleccionista rico", 13:"Técnico M.A.T.R.I.X.", 14:"Repartidor mutante", 15:"Hermana de Batalla Maña", 16:"Grotos informante", 17:"Tu 'Yo' del futuro", 18:"Mercenario en deuda", 19:"El Sacerdote del Templo", 20:"Cels Piñol"};
+        const objetivos = {2:"Rescatar guion censurado", 3:"Infiltrarse en fábrica de clones", 4:"Entregar manifiesto", 5:"Escoltar VIP", 6:"Robar códigos del Papa", 7:"Investigar emisión pirata", 8:"Limpiar almacén de Grotos", 9:"Recuperar piezas del M.A.T.R.I.X.", 10:"Sobrevivir a redada", 11:"Hackear servidor", 12:"Extraer dibujante", 13:"Destruir censores", 14:"Localizar el Santo Grial de Lego", 15:"Ganar torneo ilegal", 16:"Interceptar Cheetos", 17:"Proteger el repositorio web", 18:"Eliminar Inquisidor", 19:"Cerrar brecha de Pichurrina", 20:"Salvar a la Resistencia"};
+        const twists = {2:"Estás en una simulación.", 3:"Tu jefe te ha vendido.", 4:"El objeto explotará en breve.", 5:"Tercer bando ataca.", 6:"El botín es una persona viva.", 7:"EMP desactiva tus armas.", 8:"Zona en cuarentena.", 9:"Tormenta electromagnética.", 10:"Despliegue aéreo de Macutes.", 11:"La misión era un cebo.", 12:"El objetivo es falso.", 13:"Corte de energía masivo.", 14:"Tu superpoder se invierte.", 15:"El botín ya fue saqueado.", 16:"Colapso estructural inminente.", 17:"El líder enemigo ofrece un trato.", 18:"Fanhunter acorazado ataca.", 19:"Agua/toxinas inundan la sala.", 20:"El Papa Alejo aparece."};
+        const eventos = {2:"Derrumbe/explosión masiva.", 3:"Fallo de física (1 turno).", 4:"Patrulla bloquea salida.", 5:"PNJ herido pide ayuda.", 6:"Tu equipo hace ruido (Pardeza +1).", 7:"Alijo de panoja (+1d10+5).", 8:"Distracción visual.", 9:"Gas tóxico (5 Pupas).", 10:"Macute te confunde con su jefe.", 11:"Transmisión de la Resistencia.", 12:"Ataque de nostalgia (-1 Neuronas).", 13:"Botiquín (+15 Pupas).", 14:"Aparece Buhonero.", 15:"Cortocircuito.", 16:"Grotos intenta robar tu panoja.", 17:"Pichurrina (+1 Potra).", 18:"Enemigos en pánico.", 19:"Pasadizo secreto.", 20:"¡FANHUNTER! Combate de Jefe."};
+        
+        // Base de datos expandida de enemigos
+        const dbEnemigos = {
+            mindundi: [
+                { n: "Macute Raso", s: "Hostias:3 | Tiros:1 | Parada:8 | Pupas:30" },
+                { n: "Plumasfloja Quejica", s: "Hostias:2 | Tiros:2 | Parada:7 | Pupas:25" },
+                { n: "Fanpiro Trekkere (Mindundi)", s: "Hostias:3 | Tiros:1 | Parada:8 | Pupas:30" }
+            ],
+            peligroso: [
+                { n: "Grotos Ladrón", s: "Hostias:4 | Tiros:3 | Parada:12 | Pupas:40" },
+                { n: "Monje Inquisidor", s: "Hostias:3 | Tiros:4 | Parada:13 | Pupas:35" },
+                { n: "Tintín-Macute", s: "Hostias:4 | Tiros:4 | Parada:14 | Pupas:45" }
+            ],
+            elite: [
+                { n: "Fanhunter de Élite", s: "Hostias:6 | Tiros:5 | Parada:16 | Pupas:60" },
+                { n: "Don Servando (Fanpiro Mayor)", s: "Hostias:4 | Tiros:1 | Parada:16 | Pupas:40" },
+                { n: "Batmacute Acorazado", s: "Hostias:5 | Tiros:5 | Parada:17 | Pupas:55" }
+            ]
+        };
+
+        const maniasEnemigas = [
+            "Cita películas clásicas antes de atacar", 
+            "Entra en pánico si pierde el casco", 
+            "Adicto a los Cheetos (distraíble)", 
+            "Cobarde crónico (huye si pierde 50% Pupas)", 
+            "Inmune a burlas y come-cocos", 
+            "Grita por radio pidiendo refuerzos si sobrevive 2 turnos", 
+            "Miope perdido (-1 a Tiros a media/larga distancia)", 
+            "Obsesionado con robar tu equipo brillante"
+        ];
+
+        // Funciones Base
+        function roll(d) { return Math.floor(Math.random() * d) + 1; }
+
+        function toggleSection(id) {
+            const el = document.getElementById(id);
+            if(el.classList.contains('collapsed')) el.classList.remove('collapsed');
+            else el.classList.add('collapsed');
+        }
+
+        function addToLog(message) {
+            let time = new Date().toLocaleTimeString('es-ES', {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+            state.log.unshift(`[${time}] ${message}`);
+            if (state.log.length > 25) state.log.pop();
+            renderLog();
+            saveData();
+        }
+
+        function renderLog() {
+            const container = document.getElementById('log-container');
+            container.innerHTML = state.log.map(entry => `<div class="log-entry">${entry}</div>`).join('');
+        }
+
+        // Acciones Interfaz
+        function updateStat(stat, val) {
+            if(state[stat] === undefined) state[stat] = 0;
+            state[stat] += val;
+            if(state[stat] < 0) state[stat] = 0;
+            document.getElementById(`${stat}-display`).innerText = state[stat];
+            saveData();
+        }
+
+        function gastarPotra() {
+            if(state.potra > 0) {
+                updateStat('potra', -1);
+                addToLog(`🌟 <strong>POTRA UTILIZADA.</strong> Puedes repetir una tirada o evitar un impacto fatal.`);
+            } else {
+                alert("¡Te has quedado sin Potra! Pídele a la Pichurrina o compra en el mercadillo.");
+            }
+        }
+
+        function updatePardeza(val) {
+            state.pardeza += val;
+            if(state.pardeza < 0) state.pardeza = 0;
+            if(state.pardeza > 6) state.pardeza = 6;
+            document.getElementById('pardeza-display').innerText = state.pardeza + " / 6";
+            saveData();
+            if(state.pardeza === 6) {
+                alert("¡PARDEZA AL MÁXIMO! Usa 'Desatascador' para activar la consecuencia.");
+            }
+        }
+
+        function updateMacuto(val) {
+            state.macutoIndex += val;
+            if(state.macutoIndex < 0) state.macutoIndex = 0;
+            if(state.macutoIndex > 4) state.macutoIndex = 4;
+            document.getElementById('macuto-display').innerText = macutoLevels[state.macutoIndex];
+            saveData();
+        }
+
+        function comprarTienda(item, coste) {
+            if(state.panoja >= coste) {
+                let accionRealizada = false;
+                
+                if(item.includes("Recarga Macuto")) {
+                    if(state.macutoIndex < 4) {
+                        updateMacuto(1); accionRealizada = true;
+                    } else {
+                        alert("Tu Dado de Macuto ya está al máximo (d10). Transacción cancelada.");
+                        return; // Salir sin cobrar
+                    }
+                } else if(item.includes("Botiquín")) {
+                    updateStat('pupas', 20); accionRealizada = true;
+                } else if(item.includes("Potra")) {
+                    updateStat('potra', 1); accionRealizada = true;
+                } else if(item.includes("Soborno")) {
+                    accionRealizada = true;
+                }
+
+                if(accionRealizada) {
+                    updateStat('panoja', -coste);
+                    addToLog(`🛒 <strong>MERCADILLO:</strong> Adquieres ${item}. (-${coste} Panoja)`);
+                }
+            } else {
+                alert(`¡Sin fondos! Tienes ${state.panoja} y necesitas ${coste} de Panoja.`);
+            }
+        }
+
+        function tirar1D10() {
+            let res = roll(10);
+            addToLog(`🎲 Tirada D10: <strong style="color:var(--accent); font-size:16px;">${res}</strong>`);
+        }
+
+        function tirarOraculo() {
+            let res = roll(6) + roll(6);
+            let prob = document.getElementById('probabilidad').value;
+            let probLabel = document.getElementById('probabilidad').options[document.getElementById('probabilidad').selectedIndex].text;
+            let ans = "";
+            
+            if(prob === 'improbable') {
+                if(res <= 2) ans = "NO, Y..."; else if(res <= 4) ans = "NO"; else if(res <= 6) ans = "NO, PERO..."; else if(res <= 9) ans = "SÍ, PERO..."; else if(res <= 10) ans = "SÍ"; else ans = "SÍ, Y...";
+            } else if(prob === 'posible') {
+                if(res <= 2) ans = "NO, Y..."; else if(res <= 4) ans = "NO"; else if(res <= 5) ans = "NO, PERO..."; else if(res <= 7) ans = "SÍ, PERO..."; else if(res <= 9) ans = "SÍ"; else ans = "SÍ, Y...";
+            } else {
+                if(res === 2) ans = "NO"; else if(res <= 4) ans = "NO, PERO..."; else if(res <= 6) ans = "SÍ, PERO..."; else if(res <= 8) ans = "SÍ"; else ans = "SÍ, Y...";
+            }
+            
+            let logMsg = `🔮 Oráculo (${probLabel}): <strong style="color:var(--accent);">${ans}</strong> [2D6: ${res}]`;
+            if(ans === "NO, Y...") { logMsg += " -> <em>Pardeza +1</em>"; updatePardeza(1); }
+            addToLog(logMsg);
+        }
+
+        function tirarMatriz() {
+            let a = acciones[roll(100)-1];
+            let t = temas[roll(100)-1];
+            addToLog(`💡 D100 Temático: <strong style="color:var(--accent);">${a} + ${t}</strong>`);
+        }
+
+        function generarEnemigo() {
+            let sel = document.getElementById('tipo-enemigo').value;
+            let cats = ["mindundi", "peligroso", "elite"];
+            if(sel === "aleatorio") sel = cats[roll(3)-1];
+            
+            let list = dbEnemigos[sel];
+            let em = list[roll(list.length)-1];
+            let mania = maniasEnemigas[roll(maniasEnemigas.length)-1];
+            
+            addToLog(`⚔️ <strong>ENEMIGO: ${em.n}</strong><br>📊 ${em.s}<br>🧠 <em>Manía: ${mania}</em>`);
+        }
+
+        function generarMision() {
+            let m = mandamas[roll(10)+roll(10)];
+            let o = objetivos[roll(10)+roll(10)];
+            state.plotTwistFired = false;
+            addToLog(`📜 <strong>NUEVA MISIÓN:</strong> ${m} te encarga ${o}.`);
+        }
+
+        function generarEvento() {
+            if(state.pardeza >= 6 && !state.plotTwistFired) {
+                let tw = twists[roll(10)+roll(10)];
+                addToLog(`🔥 <strong style="color:var(--accent);">PLOT TWIST (Pardeza 6):</strong> ${tw}`);
+                state.plotTwistFired = true;
+                state.pardeza = 0; 
+                updatePardeza(0);
+            } else {
+                let ev = eventos[roll(10)+roll(10)];
+                addToLog(`⚡ <strong>EVENTO:</strong> ${ev}`);
+                if(state.pardeza >= 6) { 
+                    state.pardeza = 0; 
+                    updatePardeza(0); 
+                }
+            }
+        }
+
+        // LocalStorage y Theme
+        function toggleDarkMode() {
+            state.darkMode = !state.darkMode;
+            applyTheme();
+            saveData();
+        }
+
+        function applyTheme() {
+            if(state.darkMode) {
+                document.body.classList.add('dark-mode');
+                document.getElementById('btn-theme').innerText = 'MODO CLARO';
+            } else {
+                document.body.classList.remove('dark-mode');
+                document.getElementById('btn-theme').innerText = 'MODO OSCURO';
+            }
+        }
+
+        function saveData() {
+            try { localStorage.setItem('macuteroStateV8', JSON.stringify(state)); } catch(e) {}
+        }
+
+        function loadData() {
+            try {
+                let saved = localStorage.getItem('macuteroStateV8');
+                if(saved) { state = { ...state, ...JSON.parse(saved) }; }
+            } catch(e) {}
+            
+            // Garantizar inicialización de nuevas vars para jugadores que vienen de V7 a V8
+            if(state.sudor === undefined) state.sudor = 0;
+            if(state.panoja === undefined) state.panoja = 0;
+            
+            document.getElementById('pupas-display').innerText = state.pupas;
+            document.getElementById('potra-display').innerText = state.potra;
+            document.getElementById('panoja-display').innerText = state.panoja;
+            document.getElementById('sudor-display').innerText = state.sudor;
+            document.getElementById('pardeza-display').innerText = state.pardeza + " / 6";
+            document.getElementById('macuto-display').innerText = macutoLevels[state.macutoIndex];
+            renderLog();
+            applyTheme();
+        }
+
+        function resetData() {
+            if(confirm("¿Seguro que quieres borrar la partida actual y resetear todos los stats a cero?")) {
+                localStorage.removeItem('macuteroStateV8');
+                location.reload();
+            }
+        }
+
+        window.onload = loadData;
+    </script>
+</body>
+</html>
